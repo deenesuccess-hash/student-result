@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rahmaniya Academy - Responsive Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <style>
+        body { background-color: #f1f5f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .dashboard-container { 
+            max-width: 1000px; margin: 10px auto; background: #fdfdff; 
+            border-radius: 12px; padding: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); border: 1px solid #d1d5db;
+        }
+        @media (min-width: 768px) { .dashboard-container { padding: 30px; margin: 30px auto; } }
+        
+        .main-title { 
+            color: #1e3a8a; font-weight: 800; border-top: 1px solid #cbd5e1; 
+            border-bottom: 1px solid #cbd5e1; margin-bottom: 20px; padding: 10px 0; 
+            font-size: 1.2rem; letter-spacing: 1px; line-height: 1.4;
+        }
+        @media (min-width: 768px) { .main-title { font-size: 1.7rem; } }
+
+        .white-card { background: white; border-radius: 10px; border: 1px solid #e2e8f0; padding: 15px; height: 100%; }
+        .sub-heading { color: #1e3a8a; font-weight: 700; margin-bottom: 12px; text-align: center; font-size: 0.95rem; }
+        
+        #studentModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; backdrop-filter: blur(4px); padding: 10px; }
+        .modal-box { background: white; width: 100%; max-width: 500px; border-radius: 15px; padding: 20px; max-height: 80vh; display: flex; flex-direction: column; }
+        .list-scroll { overflow-y: auto; margin-top: 10px; flex-grow: 1; border-top: 1px solid #eee; }
+        
+        /* Chart container adjustment */
+        .chart-container { position: relative; width: 100%; height: 220px; }
+    </style>
+</head>
+<body class="p-2 md:p-6">
+
+<div class="max-w-[1000px] mx-auto mb-4 flex flex-col sm:flex-row gap-3 justify-between">
+    <button onclick="openModal()" class="bg-blue-800 text-white px-5 py-3 rounded-xl font-bold shadow-lg hover:bg-blue-900 transition flex items-center justify-center gap-2 w-full sm:w-auto">
+        <span>🔍</span> Search Student List
+    </button>
+    <button id="downloadBtn" class="bg-white text-blue-800 border-2 border-blue-800 px-5 py-3 rounded-xl font-bold shadow hover:bg-blue-50 transition w-full sm:w-auto">
+        📥 Download Result Image
+    </button>
+</div>
+
+<div id="captureArea" class="dashboard-container">
+    <h1 class="main-title text-center uppercase">RAHMANIYA ACADEMY, SHAJAPUR (M.P.)</h1>
+
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mb-6">
+        <div class="md:col-span-6 white-card flex items-center space-x-4">
+            <img id="studentImg" src="" class="w-20 h-20 md:w-24 md:h-24 rounded-full border-4 border-blue-50 shadow-sm bg-gray-50">
+            <div>
+                <h2 id="dispName" class="text-lg md:text-xl font-bold text-blue-950 uppercase leading-tight">---</h2>
+                <p class="text-blue-700 text-[10px] md:text-[11px] font-bold uppercase mt-1">CLASS – 8th BOARD (2025-26)</p>
+                <p class="text-gray-500 text-sm">Roll: <span id="dispRoll" class="font-bold text-gray-800">---</span></p>
+                <p class="text-gray-500 text-xs mt-1 font-bold">Attendance: <span class="text-green-600">94%</span></p>
+            </div>
+        </div>
+
+        <div class="md:col-span-2 white-card flex flex-col items-center justify-center py-4">
+            <div class="w-16 h-16 md:w-20 md:h-20 rounded-full border-[6px] border-green-50 bg-green-50/30 flex flex-col items-center justify-center">
+                <span class="text-gray-500 text-[9px] font-bold uppercase">Overall</span>
+                <span id="dispGrade" class="text-3xl md:text-4xl font-black text-green-700">A</span>
+            </div>
+        </div>
+
+        <div class="md:col-span-4 white-card space-y-2 flex flex-col justify-center">
+            <div class="flex justify-between items-center md:block">
+                <p class="text-sm font-semibold text-gray-700">Percentage: <strong id="dispPerc" class="text-blue-900 text-lg">0%</strong></p>
+                <p class="text-sm font-semibold text-gray-700">Rank: <strong id="dispRank" class="text-green-700 text-lg">---</strong></p>
+            </div>
+            <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Status: <span class="text-green-600">PASSED</span></p>
+            <div class="w-full bg-gray-100 h-2 rounded-full overflow-hidden"><div class="bg-blue-600 h-full" style="width:85%"></div></div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+        <div class="white-card text-center p-3">
+            <div class="w-12 h-12 border-4 border-blue-600 rounded-full mx-auto flex items-center justify-center mb-1">
+                <span id="avgCircle" class="text-lg font-bold">0</span>
+            </div>
+            <p class="text-[10px] font-bold text-gray-500 uppercase">Avg Score</p>
+        </div>
+        <div class="white-card text-center flex flex-col justify-center p-3">
+            <span id="impValue" class="text-xl md:text-2xl font-black text-green-600">▲ +0%</span>
+            <p class="text-[9px] font-bold text-gray-400 uppercase">Improvement</p>
+        </div>
+        <div class="white-card text-center p-3">
+            <span class="text-xl">🏆</span>
+            <h4 id="topSubName" class="text-[11px] font-bold text-blue-900 truncate">---</h4>
+            <p class="text-[10px] font-bold text-slate-500" id="topSubScore">0%</p>
+        </div>
+        <div class="white-card text-center p-3">
+            <span class="text-xl">🚩</span>
+            <h4 id="lowSubName" class="text-[11px] font-bold text-red-800 truncate">---</h4>
+            <p class="text-[10px] font-bold text-slate-500" id="lowSubScore">0%</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="white-card"><h4 class="sub-heading">Marks Comparison</h4><div class="chart-container"><canvas id="barChart"></canvas></div></div>
+        <div class="white-card"><h4 class="sub-heading">Skills Graph</h4><div class="chart-container"><canvas id="radarChart"></canvas></div></div>
+        <div class="white-card"><h4 class="sub-heading">Performance Trend</h4><div class="chart-container"><canvas id="lineChart"></canvas></div></div>
+        <div class="white-card"><h4 class="sub-heading">Score Distribution</h4><div class="chart-container"><canvas id="doughnutChart"></canvas></div></div>
+    </div>
+
+    <div class="mt-6 p-4 bg-blue-50 border-l-4 md:border-l-8 border-blue-900 rounded-lg">
+        <h5 class="text-blue-950 font-bold text-xs md:text-sm mb-1 tracking-wide">TEACHER'S REMARKS:</h5>
+        <p id="dispRemarks" class="text-gray-700 italic text-xs md:text-sm leading-relaxed">---</p>
+    </div>
+</div>
+
+<div id="studentModal">
+    <div class="modal-box">
+        <div class="flex justify-between items-center border-b pb-3">
+            <h2 class="text-lg font-bold text-blue-900">Select Student</h2>
+            <button onclick="closeModal()" class="text-3xl text-gray-400">&times;</button>
+        </div>
+        <div class="mt-3">
+            <input type="text" id="searchInput" placeholder="Type student name..." class="w-full p-3 border rounded-xl outline-none focus:ring-2 ring-blue-500 text-sm">
+        </div>
+        <div id="studentList" class="list-scroll"></div>
+    </div>
+</div>
+
+<script>
+    const studentsData = [
+        { rank: "1st", roll: "268220645035", name: "QASIM", eng: 91, hin: 79, urdu: 76, math: 81, sci: 73, soc: 85, total: 485, perc: "80.83%", grade: "A" },
+        { rank: "2nd", roll: "268220645004", name: "A. RAZZAK", eng: 84, hin: 80, urdu: 80, math: 80, sci: 76, soc: 84, total: 484, perc: "80.66%", grade: "A" },
+        { rank: "3rd", roll: "268220645033", name: "TAHOOR", eng: 86, hin: 80, urdu: 74, math: 79, sci: 73, soc: 87, total: 479, perc: "79.83%", grade: "A" },
+        { rank: "4th", roll: "268220645034", name: "AMMAR. K", eng: 88, hin: 69, urdu: 76, math: 81, sci: 76, soc: 85, total: 475, perc: "79.16%", grade: "A" },
+        { rank: "4th", roll: "268220645055", name: "UMAR TOHID", eng: 86, hin: 75, urdu: 77, math: 70, sci: 78, soc: 89, total: 475, perc: "79.16%", grade: "A" },
+        { rank: "5th", roll: "268220645052", name: "TOHID. S", eng: 82, hin: 84, urdu: 76, math: 72, sci: 70, soc: 86, total: 470, perc: "78.33%", grade: "A" },
+        { rank: "6th", roll: "268220645005", name: "ABU BAKAR", eng: 86, hin: 73, urdu: 77, math: 81, sci: 68, soc: 84, total: 469, perc: "78.16%", grade: "A" },
+        { rank: "7th", roll: "268220645031", name: "HAMZAH", eng: 83, hin: 74, urdu: 78, math: 80, sci: 74, soc: 76, total: 465, perc: "77.5%", grade: "A" },
+        { rank: "8th", roll: "268220645046", name: "SARFARAZ. A", eng: 81, hin: 83, urdu: 79, math: 71, sci: 68, soc: 81, total: 463, perc: "77.16%", grade: "A" },
+        { rank: "9th", roll: "268220645030", name: "ZAID HASAN", eng: 86, hin: 71, urdu: 76, math: 78, sci: 72, soc: 79, total: 462, perc: "77%", grade: "A" },
+        { rank: "9th", roll: "268220645044", name: "SAIFUDDIN", eng: 84, hin: 76, urdu: 80, math: 75, sci: 67, soc: 80, total: 462, perc: "77%", grade: "A" },
+        { rank: "10th", roll: "268220645032", name: "KASHIF", eng: 78, hin: 78, urdu: 74, math: 81, sci: 74, soc: 75, total: 460, perc: "76.66%", grade: "A" },
+        { rank: "11th", roll: "268220645049", name: "SUFIYAN. M", eng: 79, hin: 68, urdu: 77, math: 80, sci: 74, soc: 79, total: 457, perc: "76.16%", grade: "A" },
+        { rank: "12th", roll: "268220645019", name: "FAISAL KHAN", eng: 76, hin: 76, urdu: 74, math: 73, sci: 74, soc: 82, total: 455, perc: "75.83%", grade: "B+" },
+        { rank: "13th", roll: "268220645053", name: "UBADA HU.", eng: 76, hin: 72, urdu: 78, math: 68, sci: 73, soc: 86, total: 453, perc: "75.5%", grade: "B+" },
+        { rank: "14th", roll: "268220645029", name: "MO. FARAZ", eng: 81, hin: 77, urdu: 76, math: 74, sci: 70, soc: 73, total: 451, perc: "75.16%", grade: "B+" },
+        { rank: "17th", roll: "268220645022", name: "HARUN ALI", eng: 68, hin: 70, urdu: 72, math: 66, sci: 68, soc: 77, total: 421, perc: "70.16%", grade: "B+" }
+    ];
+
+    Chart.register(ChartDataLabels);
+    let charts = {};
+
+    function initCharts(data) {
+        const labels = ['Math', 'Sci', 'S.Sc', 'Eng', 'Hin', 'Urdu'];
+        const scores = [data.math, data.sci, data.soc, data.eng, data.hin, data.urdu];
+        
+        Object.values(charts).forEach(c => c.destroy());
+
+        const baseOptions = { maintainAspectRatio: false, plugins: { legend: false, datalabels: { font: { weight: 'bold', size: 9 }, color: '#1e3a8a' } } };
+
+        charts.bar = new Chart(document.getElementById('barChart'), {
+            type: 'bar',
+            data: { labels, datasets: [{ data: scores, backgroundColor: ['#3b82f6', '#1d4ed8', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'], borderRadius: 4 }] },
+            options: baseOptions
+        });
+
+        charts.radar = new Chart(document.getElementById('radarChart'), {
+            type: 'radar',
+            data: { labels: ['Creativity', 'Logic', 'Comm.', 'Parti.', 'Social'], datasets: [{ data: [75, 85, 70, 90, 80], backgroundColor: 'rgba(59, 130, 246, 0.2)', borderColor: '#3b82f6' }] },
+            options: { ...baseOptions, plugins: { legend: false, datalabels: { display: false } } }
+        });
+
+        charts.line = new Chart(document.getElementById('lineChart'), {
+            type: 'line',
+            data: { labels: ['T1', 'T2', 'Final'], datasets: [{ data: [Math.round(parseFloat(data.perc))-7, Math.round(parseFloat(data.perc))-3, parseInt(data.perc)], borderColor: '#10b981', tension: 0.3, fill: true, backgroundColor: 'rgba(16, 185, 129, 0.05)' }] },
+            options: baseOptions
+        });
+
+        charts.donut = new Chart(document.getElementById('doughnutChart'), {
+            type: 'doughnut',
+            data: { labels, datasets: [{ data: scores, backgroundColor: ['#3b82f6', '#1d4ed8', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'] }] },
+            options: { ...baseOptions, plugins: { datalabels: { color: '#fff' } } }
+        });
+
+        const max = Math.max(...scores); const min = Math.min(...scores);
+        document.getElementById('topSubName').innerText = labels[scores.indexOf(max)];
+        document.getElementById('topSubScore').innerText = max + "%";
+        document.getElementById('lowSubName').innerText = labels[scores.indexOf(min)];
+        document.getElementById('lowSubScore').innerText = min + "%";
+    }
+
+    function updateDashboard(roll) {
+        const s = studentsData.find(x => x.roll === roll);
+        const impVal = (parseFloat(s.perc) / 6.5).toFixed(1); 
+        
+        document.getElementById('impValue').innerText = `▲ +${impVal}%`;
+        document.getElementById('dispName').innerText = s.name;
+        document.getElementById('dispRoll').innerText = s.roll;
+        document.getElementById('dispRank').innerText = s.rank;
+        document.getElementById('dispPerc').innerText = s.perc;
+        document.getElementById('avgCircle').innerText = Math.round(parseFloat(s.perc));
+        document.getElementById('dispGrade').innerText = s.grade;
+        document.getElementById('studentImg').src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${s.name}`;
+        document.getElementById('dispRemarks').innerText = `${s.name} has performed remarkably well. His dedication to studies is evident in the results. Keep up the momentum!`;
+        
+        initCharts(s);
+        closeModal();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openModal() { document.getElementById('studentModal').style.display = 'flex'; renderList(); }
+    function closeModal() { document.getElementById('studentModal').style.display = 'none'; }
+
+    function renderList(search = "") {
+        const container = document.getElementById('studentList');
+        const filtered = studentsData.filter(s => s.name.toLowerCase().includes(search.toLowerCase()));
+        container.innerHTML = filtered.map(s => `
+            <div onclick="updateDashboard('${s.roll}')" class="p-4 border-b active:bg-blue-100 md:hover:bg-blue-50 cursor-pointer flex justify-between items-center transition">
+                <div><p class="font-bold text-blue-900 uppercase text-sm">${s.name}</p><p class="text-[10px] text-gray-400">Roll: ${s.roll}</p></div>
+                <div class="text-right"><p class="text-sm font-bold text-gray-700">${s.perc}</p><p class="text-[9px] uppercase text-gray-400">Rank: ${s.rank}</p></div>
+            </div>
+        `).join('');
+    }
+
+    document.getElementById('searchInput').oninput = (e) => renderList(e.target.value);
+    
+    document.getElementById('downloadBtn').onclick = function() {
+        this.innerText = "Processing...";
+        html2canvas(document.querySelector("#captureArea"), { 
+            scale: 2,
+            useCORS: true,
+            logging: false
+        }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `Result_${document.getElementById('dispName').innerText}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+            this.innerText = "📥 Download Result Image";
+        });
+    };
+
+    updateDashboard(studentsData[0].roll);
+</script>
+</body>
+</html>
+        });
+    };
+
+    updateDashboard(studentsData[0].roll);
+</script>
+</body>
+</html>
